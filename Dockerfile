@@ -10,7 +10,9 @@
 #     --secret id=pip_index_url,env=PIP_INDEX_URL \
 #     --secret id=netrc,src=$HOME/.netrc .
 #
-ARG PYTHON_VERSION=3.11
+# Pinned to a patch release (the floating 3.11 tag moves under a rebuild); bump on
+# every security update of the python:3.11-slim image.
+ARG PYTHON_VERSION=3.11.18
 
 FROM python:${PYTHON_VERSION}-slim AS runtime
 LABEL Author="Serco - Space unit"
@@ -19,6 +21,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
+
+# The base image lags the Debian security archive (libc6, openssl): pick up the
+# fixes at build time. Also refresh setuptools and wheel, whose bundled copies
+# (jaraco.context, wheel) the base image ships with known CVEs.
+RUN set -eu; \
+    apt-get update; \
+    apt-get -y --no-install-recommends upgrade; \
+    rm -rf /var/lib/apt/lists/*; \
+    pip install --no-cache-dir --no-input --upgrade setuptools wheel
 
 # Dependencies come from the Nexus PyPI index when the pip_index_url secret is
 # given (CI: mount-pip-index), from pip's default index otherwise.
