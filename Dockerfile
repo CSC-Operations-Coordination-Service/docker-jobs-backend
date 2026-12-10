@@ -23,13 +23,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # The base image lags the Debian security archive (libc6, openssl): pick up the
-# fixes at build time. Also refresh setuptools and wheel, whose bundled copies
-# (jaraco.context, wheel) the base image ships with known CVEs.
+# fixes at build time. Also refresh pip, setuptools and wheel: the base ships pip
+# 24.0, wheel and a setuptools whose bundled jaraco.context all have known CVEs.
 RUN set -eu; \
     apt-get update; \
     apt-get -y --no-install-recommends upgrade; \
     rm -rf /var/lib/apt/lists/*; \
-    pip install --no-cache-dir --no-input --upgrade setuptools wheel
+    pip install --no-cache-dir --no-input --upgrade pip setuptools wheel
 
 # Dependencies come from the Nexus PyPI index when the pip_index_url secret is
 # given (CI: mount-pip-index), from pip's default index otherwise.
